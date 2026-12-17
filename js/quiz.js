@@ -51,6 +51,37 @@
   function reduceMotion() {
     return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
+  /* 同一个类连续加两次也要能重新触发动画：先去类、强制重排、再加回来。 */
+  function replay(node, cls) {
+    if (!node) return;
+    node.classList.remove(cls);
+    void node.offsetWidth;
+    node.classList.add(cls);
+  }
+  /* 翻到下一题：题干像翻过一页那样落下来。
+   * 落定后把类摘掉，否则它的优先级会盖住选项自己的「对 / 错」判定动画。 */
+  function flipCard(card) {
+    if (!card) return;
+    replay(card, 'is-flip');
+    if (card.__flipTimer) window.clearTimeout(card.__flipTimer);
+    card.__flipTimer = window.setTimeout(function () {
+      card.classList.remove('is-flip');
+      card.__flipTimer = 0;
+    }, 640);
+  }
+  /* 反馈文字落墨 */
+  function inkFeedback(node) { replay(node, 'is-in'); }
+  /* 得分 / 连击数字：值变了才弹一下（首次填值不弹） */
+  function paintNum(node, value, pop) {
+    if (!node) return;
+    const next = String(value);
+    if (node.textContent === next) return;
+    const had = node.textContent !== '';
+    node.textContent = next;
+    if (!pop || !had) return;
+    replay(node, 'is-pop');
+    window.setTimeout(function () { node.classList.remove('is-pop'); }, 420);
+  }
 
   /* 用时：60 秒内显示「12.3 秒」，超过显示「1:08」 */
   function fmtTime(ms) {
@@ -307,15 +338,16 @@
     if (el.rail.liveDesc) el.rail.liveDesc.textContent = copy(prefix + 'liveDescription');
     if (el.rail.recordHead) el.rail.recordHead.textContent = copy(prefix + 'recordHeading');
     if (el.rail.recordDesc) el.rail.recordDesc.textContent = copy(prefix + 'recordDescription');
-    if (el.rail.score) el.rail.score.textContent = r ? String(r.score) : '0';
-    if (el.rail.best) el.rail.best.textContent = rec.best ? scoreText(rec.best, ROUND) : empty;
+    paintNum(el.rail.score, r ? String(r.score) : '0', true);
+    paintNum(el.rail.best, rec.best ? scoreText(rec.best, ROUND) : empty, true);
     if (activeMode === 'emoji') {
-      if (el.rail.live) el.rail.live.textContent = r ? String(r.streak) : empty;
-      if (el.rail.record) el.rail.record.textContent = rec.bestStreak ? String(rec.bestStreak) : empty;
+      paintNum(el.rail.live, r ? String(r.streak) : empty, true);
+      paintNum(el.rail.record, rec.bestStreak ? String(rec.bestStreak) : empty, true);
     } else {
-      if (el.rail.live) el.rail.live.textContent = r && r.startAt
-        ? fmtTime((r.done ? r.endAt : Date.now()) - r.startAt) : empty;
-      if (el.rail.record) el.rail.record.textContent = rec.bestMs ? fmtTime(rec.bestMs) : empty;
+      /* 计时每半秒都在变，别跟着弹 */
+      paintNum(el.rail.live, r && r.startAt
+        ? fmtTime((r.done ? r.endAt : Date.now()) - r.startAt) : empty, false);
+      paintNum(el.rail.record, rec.bestMs ? fmtTime(rec.bestMs) : empty, true);
     }
   }
 
@@ -369,6 +401,7 @@
     const panel = el.panels[mode];
     panel.card.hidden = false;
     panel.result.hidden = true;
+    panel.result.classList.remove('is-in');
     buildDots(mode);
     if (mode === 'emoji') renderEmoji(mode); else renderFill(mode);
     paintRail();
@@ -408,6 +441,7 @@
     panel.feedback.textContent = '';
     panel.feedback.className = 'qz-feedback';
     paintDots(mode);
+    flipCard(panel.card);
     if (r.autoFocus) {
       try { panel.input.focus({ preventScroll: true }); } catch (e) {}
     }
@@ -440,6 +474,7 @@
       r.marks[r.index] = 'ok';
       panel.feedback.className = 'qz-feedback is-ok';
       panel.feedback.textContent = copy('feedback.emojiCorrect', { answer: answer });
+      inkFeedback(panel.feedback);
       paintDots(mode);
       paintRail();
       r.timer = window.setTimeout(function () { nextInRound(mode); }, AUTO_NEXT_MS);
@@ -448,6 +483,7 @@
       r.marks[r.index] = 'bad';
       panel.feedback.className = 'qz-feedback is-bad';
       panel.feedback.textContent = copy('feedback.emojiWrong', { answer: answer, guess: raw });
+      inkFeedback(panel.feedback);
       panel.continueBtn.hidden = false;
       paintDots(mode);
       paintRail();
@@ -503,13 +539,14 @@
     panel.feedback.className = 'qz-feedback';
     panel.options.innerHTML = q.options.map(function (text, i) {
       const label = OPTION_KEYS[i] ? copy('options.' + OPTION_KEYS[i]) : String(i + 1);
-      return '<button class="qz-opt" type="button" data-index="' + i + '">' +
+      return '<button class="qz-opt" type="button" data-index="' + i + '" style="--i:' + i + '">' +
         '<span class="qz-opt__key" aria-hidden="true">' + esc(label) + '</span>' +
         '<span class="qz-opt__text">' + esc(text) + '</span>' +
         '<span class="qz-opt__mark" aria-hidden="true"></span>' +
         '</button>';
     }).join('');
     paintDots(mode);
+    flipCard(panel.card);
   }
 
   function answerFill(index) {
@@ -537,6 +574,7 @@
       if (mark) mark.textContent = '✓';
       panel.feedback.className = 'qz-feedback is-ok';
       panel.feedback.textContent = copy('feedback.fillCorrect', { answer: correctText });
+      inkFeedback(panel.feedback);
       paintDots(mode);
       paintRail();
       r.timer = window.setTimeout(function () { nextInRound(mode); }, AUTO_NEXT_MS);
@@ -554,6 +592,7 @@
       }
       panel.feedback.className = 'qz-feedback is-bad';
       panel.feedback.textContent = copy('feedback.fillWrong', { answer: correctText });
+      inkFeedback(panel.feedback);
       if (q.from) {
         panel.source.hidden = false;
         panel.source.textContent = copy('question.source', { source: q.from });
@@ -609,6 +648,9 @@
     paintRail();
 
     if (!commit.saved) toast(copy('score.saveFailed'), 'warn');
+
+    /* 成绩卡：纸页展开 + 印章落下 + 分数立住 */
+    replay(panel.result, 'is-in');
 
     try { panel.result.focus({ preventScroll: true }); } catch (e) {}
     try {

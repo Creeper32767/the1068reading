@@ -17,6 +17,29 @@
   }
   function esc(v) { return UI.esc(v); }
 
+  /* 目录页可能带检索词过来（查书页的「更多书评」带 ?q=），命中处用墨点标出。
+   * 只读不改，没有词时退化成普通转义。 */
+  const QUERY = (function () {
+    let raw = '';
+    try { raw = new URLSearchParams(location.search).get('q') || ''; } catch (e) { raw = ''; }
+    return String(raw).replace(/\s+/g, ' ').trim().slice(0, 40);
+  })();
+  function hl(text) {
+    return QUERY && typeof UI.highlight === 'function' ? UI.highlight(text, QUERY) : esc(text);
+  }
+  /* 进场揭示只在基础层提供时才用；拿不到就什么都不加，内容照样可读。 */
+  function revealNow(node) {
+    if (node && RM.fx && typeof RM.fx.reveal === 'function') RM.fx.reveal(node);
+  }
+  /* 同一个类连点两次也要能重新触发动画 */
+  function popClass(node, cls) {
+    if (!node) return;
+    node.classList.remove(cls);
+    void node.offsetWidth;
+    node.classList.add(cls);
+    window.setTimeout(function () { node.classList.remove(cls); }, 420);
+  }
+
   /* 保留排序配置对外的形状，首次读取名称时才取文案。 */
   const SORTS = ['all', 'new', 'hot'].map(function (id) {
     return {
@@ -26,11 +49,12 @@
     };
   });
 
-  function feedCard(post, heading, liked, likeCount, countId) {
+  function feedCard(post, heading, liked, likeCount, countId, idx) {
     const g = post.galaxy || RM.galaxyOf(post.category);
     const href = esc(RM.PATHS.post + '?id=' + encodeURIComponent(post.id));
     const book = post.book ? post.book.name : '';
     const bookAuthor = post.book && post.book.author;
+    const top = post.rank && Number(post.rank) <= 3;
     const label = book
       ? copy('feed.card.open', post.title, { book: book, title: post.title })
       : copy('feed.card.openWithoutBook', post.title, { title: post.title });
@@ -43,20 +67,21 @@
       : '';
 
     return '' +
-      '<article class="feed-card" data-id="' + esc(post.id) + '">' +
+      '<article class="feed-card" data-id="' + esc(post.id) + '" data-reveal' +
+        ' style="--fx-i:' + (idx > 9 ? 9 : idx) + '">' +
         '<a class="feed-card__hit" href="' + href + '" aria-label="' + esc(label) + '">' +
           '<div class="feed-card__top">' +
             '<span class="feed-card__category">' + esc(g.name) + '</span>' +
-            (post.rank ? '<span class="feed-card__rank">' +
+            (post.rank ? '<span class="feed-card__rank' + (top ? ' is-top' : '') + '">' +
               esc(copy('feed.card.rank', String(post.rank), { rank: post.rank })) + '</span>' : '') +
           '</div>' +
-          '<' + heading + ' class="feed-card__title">' + esc(post.title) + '</' + heading + '>' +
+          '<' + heading + ' class="feed-card__title">' + hl(post.title) + '</' + heading + '>' +
           (book ? '<p class="feed-card__book">' + esc(copy('feed.card.book', book, { book: book })) +
             (bookAuthor ? '<span class="feed-card__book-author">' + esc(bookAuthor) + '</span>' : '') + '</p>' : '') +
-          (post.preview ? '<p class="feed-card__excerpt">' + esc(post.preview) + '</p>' : '') +
+          (post.preview ? '<p class="feed-card__excerpt">' + hl(post.preview) + '</p>' : '') +
           tagHtml +
           '<div class="feed-card__meta">' +
-            '<span>' + esc(post.author.name) + '</span>' +
+            '<span>' + hl(post.author.name) + '</span>' +
             (posted ? '<time datetime="' + date.toISOString() + '">' + esc(posted) + '</time>' : '') +
           '</div>' +
         '</a>' +
@@ -83,14 +108,14 @@
     const title = needLogin ? copy('feed.error.loginTitle', '') : copy('feed.error.loadTitle', '');
     const desc = (err && err.message) || copy('feed.error.description', '');
     const retry = needLogin ? copy('feed.error.login', '') : copy('feed.error.retry', '');
-    return '<div class="feed__note feed__error" role="alert">' +
+    return '<div class="feed__note feed__error" role="alert" data-reveal>' +
       '<p class="feed__note-title">' + esc(title) + '</p>' +
       '<p class="feed__note-desc">' + esc(desc) + '</p>' +
       '<button type="button" class="feed__button feed__retry">' + esc(retry) + '</button></div>';
   }
 
   function emptyBlock() {
-    return '<div class="feed__note feed__empty">' +
+    return '<div class="feed__note feed__empty" data-reveal>' +
       '<p class="feed__note-title">' + esc(copy('feed.empty.title', '')) + '</p>' +
       '<p class="feed__note-desc">' + esc(copy('feed.empty.description', '')) + '</p>' +
       '<a class="feed__button" href="' + esc(RM.PATHS.submit) + '">' + esc(copy('feed.empty.submit', '')) + '</a></div>';
@@ -146,6 +171,12 @@
     });
     host.appendChild(tabsEl);
 
+    /* 页签下方的滑动指示条：位置与宽度由当前页签量出来，交给 CSS 的 transform 走。 */
+    const inkEl = document.createElement('span');
+    inkEl.className = 'feed__ink';
+    inkEl.setAttribute('aria-hidden', 'true');
+    tabsEl.appendChild(inkEl);
+
     const statusEl = document.createElement('p');
     statusEl.className = 'feed__sr-only';
     statusEl.setAttribute('role', 'status');
@@ -195,15 +226,31 @@
       tabs.forEach(function (tab, i) { tab.setAttribute('aria-selected', String(index === i)); });
       makeTabStop(index);
       panel.setAttribute('aria-labelledby', tabs[index].id);
+      if (window.requestAnimationFrame) window.requestAnimationFrame(placeInk);
+      else placeInk();
+    }
+    function placeInk() {
+      const active = tabs[activeSortIndex()];
+      if (!active) return;
+      tabsEl.style.setProperty('--ink-x', active.offsetLeft + 'px');
+      tabsEl.style.setProperty('--ink-w', active.offsetWidth + 'px');
+    }
+    /* 排序切换时整列先淡一下（首屏不加，免得和骨架撞在一起）。 */
+    function swapList() {
+      listEl.classList.remove('is-swap');
+      void listEl.offsetWidth;
+      listEl.classList.add('is-swap');
+      window.setTimeout(function () { listEl.classList.remove('is-swap'); }, 260);
     }
     function renderList(start) {
       if (!st.items.length) {
         listEl.innerHTML = st.error ? errorBlock(st.error) : emptyBlock();
+        revealNow(listEl);
         return;
       }
       const cards = st.items.slice(start).map(function (post, i) {
         const countId = 'feedLikeCount' + suffix + '-' + (start + i);
-        return feedCard(post, heading, likedOf(post), likeCountOf(post), countId);
+        return feedCard(post, heading, likedOf(post), likeCountOf(post), countId, i);
       }).join('');
       if (start) {
         listEl.insertAdjacentHTML('beforeend', cards);
@@ -211,7 +258,11 @@
           const firstNewCard = listEl.children[start];
           if (firstNewCard) firstNewCard.querySelector('.feed-card__hit').focus();
         }
-      } else listEl.innerHTML = cards;
+      } else {
+        listEl.innerHTML = cards;
+        if (st.ready) swapList();
+      }
+      revealNow(listEl);
     }
     function renderMore() {
       const show = st.hasMore && !st.error && st.items.length > 0;
@@ -321,6 +372,7 @@
         btn.querySelector('.like__num').textContent = UI.num(count);
         const desc = document.getElementById(btn.getAttribute('aria-describedby'));
         if (desc) desc.textContent = copy('feed.card.likeCount', String(count), { count: count });
+        popClass(btn, 'is-pop');
       });
     }
 
@@ -381,6 +433,12 @@
       else load(true);
     });
     moreBtn.addEventListener('click', loadMore);
+
+    /* 指示条跟着页签宽度走：换行、字体落定、窗口改宽都要重新量。 */
+    window.addEventListener('resize', function () { if (root.isConnected) placeInk(); });
+    if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === 'function') {
+      document.fonts.ready.then(function () { placeInk(); }, function () {});
+    }
 
     /* 首页自行绑定顶栏，独立推荐页无需另设页面脚本。 */
     if (!embedded && UI.bindChrome) UI.bindChrome();

@@ -36,6 +36,40 @@
   function emptyValue() { return copy('shared.emptyValue'); }
   function pad2(n) { return n < 10 ? '0' + n : String(n); }
   function n0(v) { var x = Number(v); return isFinite(x) && x > 0 ? Math.floor(x) : 0; }
+  function reduceMotion() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  /* 数字滚动：只在动画窗口内改文本，最后一定写回传入的原值。
+   * 非数字（空态占位符）、减少动效、后台标签页都直接落最终值，不留中间态。 */
+  function countUp(node, finalText) {
+    if (!node) return;
+    var token = (node.__rpCount || 0) + 1;
+    node.__rpCount = token;
+    var target = /^\d+$/.test(finalText) ? parseInt(finalText, 10) : -1;
+    if (target <= 0 || reduceMotion() || typeof window.requestAnimationFrame !== 'function') {
+      node.textContent = finalText;
+      return;
+    }
+    var DURATION = 560;
+    var started = 0;
+    node.textContent = '0';
+    function step(now) {
+      if (node.__rpCount !== token) return;
+      if (!started) started = now;
+      var t = Math.min(1, (now - started) / DURATION);
+      var eased = 1 - Math.pow(1 - t, 3);
+      node.textContent = t < 1 ? String(Math.round(target * eased)) : finalText;
+      if (t < 1) window.requestAnimationFrame(step);
+    }
+    window.requestAnimationFrame(step);
+    /* 动画被挂起时的兜底：到点一定落回最终值 */
+    window.setTimeout(function () {
+      if (node.__rpCount !== token) return;
+      node.__rpCount = 0;
+      node.textContent = finalText;
+    }, DURATION + 320);
+  }
 
   /* 勋章规则是业务数据；名称、条件与进度文案来自同一个来源。 */
   var BADGES = [
@@ -159,7 +193,7 @@
     ['posts', 'likes', 'comments', 'badges'].forEach(function (key) {
       var value = $('[data-stat="' + key + '"]');
       var note = $('[data-stat-note="' + key + '"]');
-      if (value) value.textContent = ready ? String(key === 'badges' ? data.earnedCount : data[key]) : emptyValue();
+      if (value) countUp(value, ready ? String(key === 'badges' ? data.earnedCount : data[key]) : emptyValue());
       if (!note) return;
       if (!data) note.textContent = '';
       else if (!data.loggedIn) note.textContent = text('stats.notes.login');
@@ -173,12 +207,14 @@
     var host = $('[data-badges]');
     if (!host) return;
     host.textContent = '';
-    BADGES.forEach(function (b) {
+    BADGES.forEach(function (b, idx) {
       var on = badgeEarned(b, d);
       var card = document.createElement('article');
       card.className = 'rp-badge ' + (on ? 'is-earned' : 'is-locked');
       card.setAttribute('role', 'listitem');
       card.setAttribute('data-badge', b.id);
+      card.setAttribute('data-reveal', '');
+      card.style.setProperty('--fx-i', String(idx));
 
       var seal = document.createElement('div');
       seal.className = 'rp-badge__seal';
@@ -210,12 +246,24 @@
       var fill = document.createElement('span');
       var progress = d && !d.failed ? n0(d[b.stat]) / b.target : 0;
       fill.className = 'rp-badge__fill';
-      fill.style.width = Math.round(Math.min(1, progress) * 100) + '%';
+      /* 宽度先给 0，画完一帧再长到目标值（CSS 里过渡） */
+      fill.style.width = '0%';
+      fill.setAttribute('data-w', Math.round(Math.min(1, progress) * 100) + '%');
       track.appendChild(fill);
       card.appendChild(track);
 
       host.appendChild(card);
     });
+    if (window.RM && RM.fx && typeof RM.fx.reveal === 'function') window.RM.fx.reveal(host);
+    var grow = function () {
+      var fills = host.querySelectorAll('.rp-badge__fill');
+      for (var i = 0; i < fills.length; i++) {
+        var width = fills[i].getAttribute('data-w');
+        if (width) fills[i].style.width = width;
+      }
+    };
+    if (typeof window.requestAnimationFrame === 'function') window.requestAnimationFrame(grow);
+    else grow();
   }
 
   function updateShareHint() {
@@ -467,6 +515,7 @@
     if (canvas) canvas.width = SHEET_W;
     if (save) save.disabled = true;
     if (make) make.textContent = text('share.make');
+    if (fig) fig.classList.remove('is-in');
   }
 
   function buildSheet() {
@@ -495,7 +544,13 @@
       var img = $('[data-shot-img]');
       var fig = $('[data-shot]');
       if (img) img.src = sheetUrl || canvas.toDataURL('image/png');
-      if (fig) fig.hidden = false;
+      if (fig) {
+        fig.hidden = false;
+        /* 揭纸：类名重新加一次才会重放动画 */
+        fig.classList.remove('is-in');
+        void fig.offsetWidth;
+        fig.classList.add('is-in');
+      }
       return true;
     });
   }
@@ -655,8 +710,8 @@
     if (window.RM && window.RM.auth && typeof window.RM.auth.onChange === 'function') {
       window.RM.auth.onChange(function () {
         if (!data) return;
-        renderLoading();
-        collect().then(function (d) { data = d; renderStats(); renderBadges(d); updateShareHint(); });
+        /* 登录/登出后换一份汇总：先归零，再按新身份重新收集。 */
+        loadStats();
       });
     }
     renderHeading();
@@ -673,7 +728,7 @@
   /* 给自动化测试 / 排障用 */
   window.RM = window.RM || {};
   window.RM.report = {
-    badges: function () { return BADGES.map(function (b) { return { id: b.id, name: b.name, earned: !!(data && b.earned(data)) }; }); },
+    badges: function () { return BADGES.map(function (b) { return { id: b.id, name: b.name, earned: badgeEarned(b, data) }; }); },
     data: function () { return data || {}; },
     sheetSize: function () { return { width: SHEET_W, height: SHEET_H }; },
     make: buildSheet,

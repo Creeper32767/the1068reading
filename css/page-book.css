@@ -55,3 +55,46 @@
 @media (min-width: 880px) {
   .bk-list, .bk-skel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ==========================================================================
+ * 查书动效：检索台聚焦、词条卡像纸页翻开、站内书评逐条进场、空态插图微动。
+ * 卡片只做 transform / opacity，不撑宽网格。
+ * ========================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+  .bk-form__box { transition: border-color .2s, background-color .22s var(--ease), box-shadow .22s var(--ease); }
+  .bk-form__box:focus-within { border-color: var(--accent); background-color: var(--paper); box-shadow: inset 0 0 0 1px var(--accent-a22); }
+  .bk-form__box .ico { transition: color .2s, transform .22s var(--ease); }
+  .bk-form__box:focus-within .ico { color: var(--accent); transform: scale(1.06); }
+  .bk-form__go, .bk-hist__item, .bk-hist__clear { transition: transform .12s var(--ease), color .16s, border-color .16s, background-color .16s; }
+  .bk-form__go:active, .bk-hist__item:active, .bk-hist__clear:active { transform: scale(.97); }
+
+  /* 词条卡：自上而下的纸页展开，按序错峰 */
+  .bk-hit[data-reveal].is-in {
+    animation: bk-page-open .44s var(--ease) both;
+    animation-delay: calc(var(--fx-i, 0) * 60ms);
+    transform-origin: 50% 0;
+  }
+  /* 站内书评：等卡片立住之后，一行一行揭开 */
+  .bk-hit[data-reveal].is-in .bk-hit__posts li { animation: bk-row-in .32s var(--ease) both; animation-delay: .18s; }
+  .bk-hit[data-reveal].is-in .bk-hit__posts li:nth-child(2) { animation-delay: .26s; }
+  .bk-hit[data-reveal].is-in .bk-hit__posts li:nth-child(3) { animation-delay: .34s; }
+
+  /* 空态与错误态：图标落墨、警示轻摆 */
+  .bk-state .empty[data-reveal].is-in .empty__ico { animation: rm-ink-drop .36s var(--ease) both; }
+  .bk-state .notice[data-reveal].is-in .ico { animation: bk-alert .5s var(--ease) both; }
+  .bk-hit__posts a, .bk-hit__more { transition: color .16s; }
+
+  @keyframes bk-page-open {
+    from { opacity: 0; transform: translateY(12px) rotateX(-8deg); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes bk-row-in {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes bk-alert {
+    0% { opacity: 0; transform: translateY(-5px) rotate(-6deg); }
+    60% { opacity: 1; transform: translateY(1px) rotate(2deg); }
+    100% { opacity: 1; transform: none; }
+  }
+}

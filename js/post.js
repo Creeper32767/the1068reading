@@ -79,6 +79,23 @@
     UI.toast(text, kind);
   }
 
+  /* 给已经渲染好的块补上进场标记；基础层的观察器按 DOM 顺序错峰加 .is-in。 */
+  function markReveal(nodes) {
+    if (!RM.fx || typeof RM.fx.reveal !== 'function') return;
+    Array.prototype.forEach.call(nodes, function (node, i) {
+      if (!node.hasAttribute('data-reveal')) node.setAttribute('data-reveal', '');
+      if (!node.style.getPropertyValue('--fx-i')) node.style.setProperty('--fx-i', String(i > 9 ? 9 : i));
+    });
+  }
+  /* 共鸣 / 留言点赞：心口弹一下（同一个按钮连点也要能重新弹） */
+  function popLike(btn) {
+    if (!btn) return;
+    btn.classList.remove('is-pop');
+    void btn.offsetWidth;
+    btn.classList.add('is-pop');
+    window.setTimeout(function () { btn.classList.remove('is-pop'); }, 420);
+  }
+
   /* 本地点赞/留言时如果 token 已失效，后端会回 401：这时直接引导重新登录。 */
   function handleAuthFailure(err) {
     if (err && Number(err.status) === 401) {
@@ -484,6 +501,9 @@
         commentsHtml(p.id) +
       '</div>';
 
+    /* 引文、首字下沉、页边批注、共鸣条与评论各自落墨，不整页一起淡 */
+    markReveal(root.querySelectorAll('.post-quote, .post-prose .dropcap, .post-sheet__sign, .post-acts'));
+    markReveal(root.querySelectorAll('#cmtListHost .comment'));
     RM.fx.reveal(root);
     requestAnimationFrame(scrollToComments);
     loadNearby(p).then(scrollToComments, scrollToComments);
@@ -532,7 +552,10 @@
     const countEl = document.getElementById('cmtCount');
     const noteEl = document.querySelector('.post-acts__note');
     const statEl = document.getElementById('statComments');
-    if (host) host.innerHTML = commentsListHtml();
+    if (host) {
+      host.innerHTML = commentsListHtml();
+      markReveal(host.querySelectorAll('.comment'));
+    }
     if (countEl) countEl.textContent = copy('comments.headingCount', { count: comments.length });
     if (noteEl) noteEl.textContent = copy('comments.count', { count: UI.num(comments.length) });
     if (statEl) statEl.textContent = UI.num(comments.length);
@@ -556,7 +579,9 @@
       if (!ok) return;
     }
 
-    const prevLabel = Array.from(btn.childNodes);
+    /* 按下时可能刚插进一枚墨点涟漪，它不能跟着「恢复原文案」被重新插回去。 */
+    const prevLabel = Array.from(btn.childNodes)
+      .filter(function (node) { return !(node.classList && node.classList.contains('btn__ripple')); });
     btn.disabled = true;
     btn.textContent = copy('comments.sending');
     try {
@@ -599,6 +624,7 @@
       if (numEl) numEl.textContent = UI.num(post.likeCount);
       const statEl = document.getElementById('statLikes');
       if (statEl) statEl.textContent = UI.num(post.likeCount);
+      popLike(btn);
       toastOnce(copy('like.sent'), 'ok');
     } catch (err) {
       if (handleAuthFailure(err)) return;
@@ -628,6 +654,7 @@
       btn.setAttribute('aria-pressed', 'true');
       const numEl = btn.querySelector('span');
       if (numEl && target) numEl.textContent = UI.num(target.likeCount);
+      popLike(btn);
       toastOnce(copy('comments.liked'), 'ok');
     } catch (err) {
       if (handleAuthFailure(err)) return;

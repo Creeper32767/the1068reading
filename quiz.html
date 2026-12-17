@@ -67,7 +67,7 @@
   </section>
 
   <section class="section--tight wrap qz-stage">
-    <div class="qz-tabs" role="group" data-copy-attr="aria-label:quiz.modes.label">
+    <div class="qz-tabs" role="group" data-reveal data-copy-attr="aria-label:quiz.modes.label">
       <button class="qz-tab is-on" type="button" data-mode="emoji" aria-pressed="true">
         <span class="qz-tab__text">
           <span class="qz-tab__name" data-copy="quiz.runtime.modes.emoji"></span>
@@ -83,7 +83,7 @@
     </div>
 
     <div class="qz-panel" data-panel="emoji">
-      <section class="qz-card sheet sheet--ruled" aria-labelledby="emojiTitle">
+      <section class="qz-card sheet sheet--ruled" aria-labelledby="emojiTitle" data-reveal style="--fx-i:1">
         <span class="ribbon" aria-hidden="true"></span>
         <div class="qz-card__top">
           <p class="chap"><span class="chap__no" data-no></span><span data-counter></span></p>
@@ -122,7 +122,7 @@
     </div>
 
     <div class="qz-panel" data-panel="fill" hidden>
-      <section class="qz-card sheet sheet--ruled" aria-labelledby="fillTitle">
+      <section class="qz-card sheet sheet--ruled" aria-labelledby="fillTitle" data-reveal style="--fx-i:1">
         <span class="ribbon" aria-hidden="true"></span>
         <div class="qz-card__top">
           <p class="chap"><span class="chap__no" data-no></span><span data-counter></span></p>
@@ -151,7 +151,7 @@
       </div>
     </div>
 
-    <div class="qz-rail" role="group" data-copy-attr="aria-label:quiz.stats.label">
+    <div class="qz-rail" role="group" data-reveal style="--fx-i:2" data-copy-attr="aria-label:quiz.stats.label">
       <div class="index-card qz-stat">
         <span class="index-card__head" data-copy="quiz.stats.score"></span>
         <span class="qz-stat__num num-mono" data-stat="score"></span>

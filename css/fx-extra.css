@@ -1,5 +1,122 @@
-/* 只给可操作元素留短暂按压反馈；不使用光池、油墨波纹或循环装饰。 */
+/* 全站基础动效层（第二层）：滚动揭示、按压墨点、导航扫线、页面进场、滚动进度。
+   只在 prefers-reduced-motion: no-preference 下播放；元素默认可见，
+   只有 JS 标了 .fx-armed（屏外等待）或 .is-in（进入视口）才会动。 */
+/* 同源跨页切换的默认过渡：支持 View Transition 的浏览器会把换页做成一次短交叉淡入。 */
 @media (prefers-reduced-motion: no-preference) {
-  .btn, .auth-btn, .theme-btn, .like { transition: color .16s, background-color .16s, border-color .16s; }
-  .btn:active, .auth-btn:active, .theme-btn:active, .like:active { transform: translateY(1px); }
+  @view-transition { navigation: auto; }
+}
+
+/* ------------------------------ 滚动揭示 ------------------------------ */
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal].is-in {
+    animation: fx-rise .46s var(--ease) both;
+    animation-delay: calc(var(--fx-i, 0) * 42ms);
+  }
+  [data-reveal="fade"].is-in { animation-name: fx-fade; }
+  [data-reveal="left"].is-in { animation-name: fx-slide-left; }
+  [data-reveal="zoom"].is-in { animation-name: fx-zoom; }
+
+  @keyframes fx-rise {
+    from { opacity: 0; transform: translate3d(0, 12px, 0); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes fx-fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes fx-slide-left {
+    from { opacity: 0; transform: translate3d(-14px, 0, 0); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes fx-zoom {
+    from { opacity: 0; transform: scale(.97); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* 页面级标题在首帧后各自落定（只给静态页眉，动态区块用自己的揭示）。 */
+  :where(
+    .page-head__title, .explore-head__title, .bk-head__title,
+    .rp-head__title, .page-head__lede, .explore-head__lede,
+    .bk-head__lede, .rp-head__desc
+  ) {
+    animation: fx-rise .52s var(--ease) backwards;
+  }
+  :where(.page-head__kicker, .explore-head__kicker) { animation: fx-rise .46s var(--ease) backwards; }
+  :where(.explore-head__seal) { animation: fx-seal-in .5s cubic-bezier(.2, 1.4, .4, 1) 80ms backwards; }
+  @keyframes fx-seal-in {
+    from { opacity: 0; transform: scale(1.35) rotate(-4deg); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+/* 页面进场不整页淡入：文案是脚本后填的，整页透明度会在填充前后闪一下。
+   页眉标题、章节号与右侧进度尺各自落定，就已经有「翻开一页」的感觉。 */
+
+/* ------------------------------ 滚动进度 ------------------------------ */
+.scroll-progress {
+  background: linear-gradient(90deg, var(--seal), var(--accent));
+  will-change: transform;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scroll-progress { transition: transform .12s linear; }
+}
+.hud-bar { transition: box-shadow .24s var(--ease); }
+.hud-bar.is-scrolled { box-shadow: 0 8px 20px -18px rgb(72 52 24 / .55); }
+
+/* ------------------------------ 顶部导航 ------------------------------ */
+@media (prefers-reduced-motion: no-preference) {
+  .nav a { transition: color .16s, background-color .16s; }
+  /* 非当前项：一条墨线从左侧扫入 */
+  .nav a:not([aria-current="page"])::before {
+    content: "";
+    position: absolute;
+    inset: auto 6px 4px;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform .22s var(--ease);
+    pointer-events: none;
+  }
+  .nav a:not([aria-current="page"]):hover::before,
+  .nav a:not([aria-current="page"]):focus-visible::before { transform: scaleX(1); }
+
+  /* 按钮类：hover 用个体 translate，不覆盖 :active 的 transform */
+  .auth-btn, .theme-btn, .site-foot__links a, .toc__row {
+    transition: color .16s, background-color .16s, border-color .16s, translate .18s var(--ease);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .auth-btn:hover, .theme-btn:hover { translate: 0 -1px; }
+    .btn:hover { translate: 0 -1px; }
+    .site-foot__links a:hover { translate: 0 -1px; }
+    .toc__row:hover { translate: 3px 0; }
+    .toc__row:hover .toc__title { color: var(--accent); }
+  }
+
+  /* 按钮中的墨点涟漪（fx.js 在 pointerdown 时插入，动画完移除） */
+  .btn { position: relative; overflow: hidden; }
+  .btn__ripple {
+    position: absolute;
+    z-index: 0;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0;
+    pointer-events: none;
+    animation: fx-ripple .56s ease-out both;
+  }
+  .btn > :not(.btn__ripple) { position: relative; z-index: 1; }
+  @keyframes fx-ripple {
+    0% { opacity: .24; transform: scale(.2); }
+    100% { opacity: 0; transform: scale(1); }
+  }
+}
+
+/* 链接下划线滑入：正文里的普通链接不做，只给页脚与目录 */
+@media (prefers-reduced-motion: no-preference) {
+  .site-foot__links a { text-decoration: none; background-image: linear-gradient(currentColor, currentColor); background-repeat: no-repeat; background-size: 0 1px; background-position: 0 100%; transition: background-size .22s var(--ease), color .16s; }
+  @media (hover: hover) and (pointer: fine) {
+    .site-foot__links a:hover { background-size: 100% 1px; }
+  }
+}
+
+/* 减少动效：一切静止，元素全部直接可见 */
+@media (prefers-reduced-motion: reduce) {
+  .btn__ripple { display: none; }
 }

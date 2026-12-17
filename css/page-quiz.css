@@ -75,3 +75,74 @@
   .qz-options, .qz-notes__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .qz-rail { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+/* ==========================================================================
+ * 问答动效：翻题落墨、选项判定、进度点填充、得分 pop、成绩盖章。
+ * 抖动幅度 3px；只有被 JS 标上状态类的元素才动。
+ * ========================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+  /* 翻题：题干像翻过去的一页，落下来 */
+  .qz-card { perspective: 1400px; }
+  .qz-card.is-flip .qz-emoji,
+  .qz-card.is-flip .qz-verse { animation: qz-turn .4s var(--ease) both; transform-origin: 50% 0; }
+  .qz-card.is-flip .qz-opt:not(.is-ok):not(.is-bad) {
+    animation: qz-opt-in .32s var(--ease) both;
+    animation-delay: calc(var(--i, 0) * 45ms + 60ms);
+  }
+
+  /* 选项：按下去轻缩；判对竹青描边 + 轻弹；判错胭脂轻抖 */
+  .qz-opt { transition: transform .12s var(--ease), border-color .16s, background-color .16s, box-shadow .2s; }
+  .qz-opt:enabled:active { transform: scale(.985); }
+  .qz-opt.is-ok { box-shadow: inset 0 0 0 1px var(--mint); animation: qz-ok .3s var(--ease) both; }
+  .qz-opt.is-bad { box-shadow: inset 0 0 0 1px var(--seal); animation: qz-bad .34s ease-in-out both; }
+
+  /* 进度点：填色有过渡，答对答错的那一格略胀 */
+  .qz-dots i { transition: background-color .2s, border-color .2s, transform .2s var(--ease); }
+  .qz-dots i.is-ok, .qz-dots i.is-bad { transform: scale(1.3); }
+
+  /* 反馈文字、得分数字 */
+  .qz-feedback.is-in { animation: rm-ink-fade .28s ease-out both; }
+  .qz-stat__num.is-pop { animation: qz-num .3s var(--ease) both; }
+
+  /* 页签与按钮的按压 */
+  .qz-tab, .qz-submit, .qz-continue { transition: transform .12s var(--ease), color .16s, border-color .16s, background-color .16s; }
+  .qz-tab:active, .qz-submit:active, .qz-continue:active { transform: translateY(1px); }
+
+  /* 成绩卡：纸页展开，印章随后落下，分数最后立住 */
+  .qz-result.is-in { animation: qz-result .42s var(--ease) both; transform-origin: 50% 0; }
+  .qz-result.is-in .qz-result__stamp { animation: rm-stamp-land .34s var(--ease) .1s both; }
+  .qz-result.is-in .qz-result__score { animation: qz-score .5s var(--ease) .16s both; }
+
+  @keyframes qz-turn {
+    from { opacity: 0; transform: translateY(10px) rotateX(-14deg); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes qz-opt-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes qz-ok {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.015); }
+    100% { transform: none; }
+  }
+  @keyframes qz-bad {
+    0%, 100% { transform: none; }
+    25% { transform: translateX(-3px); }
+    50% { transform: translateX(3px); }
+    75% { transform: translateX(-2px); }
+  }
+  @keyframes qz-num {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.14); color: var(--seal); }
+    100% { transform: none; }
+  }
+  @keyframes qz-result {
+    from { opacity: 0; transform: translateY(10px) scale(.985); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes qz-score {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+}

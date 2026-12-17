@@ -91,3 +91,47 @@
   .post-side { position: sticky; top: calc(var(--hud-h) + 16px); grid-column: 2; grid-row: 1 / span 2; }
   .post-comments { grid-column: 1; }
 }
+
+/* ==========================================================================
+ * 书评动效：标题与引文落墨、首字下沉立住、页边批注淡入、评论逐条进场、
+ * 借阅卡在精确指针下轻轻一歪。全部只动 transform / opacity。
+ * ========================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+  .post-sheet[data-reveal].is-in .post-title { animation: post-title-in .46s var(--ease) both; }
+  .post-quote[data-reveal].is-in { animation: quote-ink .5s var(--ease) .06s both; }
+  .post-prose .dropcap[data-reveal].is-in { animation: dropcap-ink .52s var(--ease) .1s both; }
+  .post-sheet__sign[data-reveal].is-in,
+  .post-acts[data-reveal].is-in { animation: rm-ink-fade .5s ease-out both; }
+
+  /* 评论：一条一条落下来 */
+  .comment[data-reveal].is-in {
+    animation: comment-in .36s var(--ease) both;
+    animation-delay: calc(var(--fx-i, 0) * 40ms);
+  }
+
+  .post-bookcard, .post-index { transition: transform .26s var(--ease), box-shadow .26s var(--ease); }
+  .post-acts .like.is-pop .ico, .comment__like.is-pop .ico { animation: rm-like-pop .34s var(--ease) both; }
+  .post-back, .post-acts .btn { transition: transform .12s var(--ease), color .16s, border-color .16s, background-color .16s; }
+  .post-back:active, .post-acts .btn:active { transform: translateY(1px); }
+
+  @keyframes post-title-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes quote-ink {
+    from { opacity: 0; transform: translateY(7px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes dropcap-ink {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes comment-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .post-bookcard:hover .book-spine { transform: translateY(-3px) rotate(-2deg); box-shadow: 2px 8px 16px rgb(72 52 24 / 0.16); }
+  .post-bookcard:hover .post-index { transform: rotate(1.2deg); box-shadow: 2px 8px 18px rgb(72 52 24 / 0.12); }
+}

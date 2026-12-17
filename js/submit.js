@@ -20,6 +20,25 @@
   function text(key, vars) { return UI.esc(copy(key, vars)); }
   function $(id) { return document.getElementById(id); }
 
+  /* 校验失败时让字段轻抖一下；同一个字段连续失败也要能重新抖。 */
+  function shake(node) {
+    if (!node) return;
+    node.classList.remove('is-shake');
+    void node.offsetWidth;
+    node.classList.add('is-shake');
+    window.setTimeout(function () { node.classList.remove('is-shake'); }, 420);
+  }
+  /* 渲染完的块交给基础层的进场揭示；没有这层接口时内容照样可见。 */
+  function revealIn(host, selector) {
+    if (!host) return;
+    const nodes = host.querySelectorAll(selector);
+    Array.prototype.forEach.call(nodes, function (node, i) {
+      if (!node.hasAttribute('data-reveal')) node.setAttribute('data-reveal', '');
+      if (!node.style.getPropertyValue('--fx-i')) node.style.setProperty('--fx-i', String(i > 9 ? 9 : i));
+    });
+    if (RM.fx && typeof RM.fx.reveal === 'function') RM.fx.reveal(host);
+  }
+
   function renderGalaxies() {
     el.picker.innerHTML = RM.GALAXIES.filter(function (g) { return g.name; }).map(function (g) {
       return '<button type="button" class="chip chip--galaxy" data-galaxy="' + UI.esc(g.name) + '"' +
@@ -111,6 +130,7 @@
   function invalid(key, input, vars) {
     UI.toast(copy('validation.' + key, vars), 'error');
     if (!input) return;
+    shake(input.closest('.field') || input);
     input.focus({ preventScroll: true });
     input.scrollIntoView({ block: 'center' });
   }
@@ -163,6 +183,16 @@
     clearDraft();
     el.form.hidden = true;
     el.success.hidden = false;
+    /* 回执纸页展开，印章跟着落下（类名重新加一次才会重放动画）。 */
+    el.success.classList.remove('is-in');
+    void el.success.offsetWidth;
+    el.success.classList.add('is-in');
+    const stamp = el.success.querySelector('.stamp');
+    if (stamp) {
+      stamp.classList.remove('is-in');
+      void stamp.offsetWidth;
+      stamp.classList.add('is-in');
+    }
     el.successTitle.focus({ preventScroll: true });
     el.success.scrollIntoView({ block: 'start' });
     resetForm();
@@ -175,7 +205,7 @@
     paintCounters();
   }
 
-  function mineCard(post) {
+  function mineCard(post, index) {
     const status = TABS.slice(1).includes(post.status) ? post.status : 'approved';
     const style = { pending: 'pending', rejected: 'bad', approved: 'ok' }[status];
     const book = post.book || {};
@@ -196,7 +226,8 @@
       action = '<a class="btn btn--ghost btn--sm" href="' + RM.PATHS.post + '?id=' + encodeURIComponent(post.id) + '">' + text('mine.view') + '</a>';
     }
     const name = book.name || copy('mine.untitledBook');
-    return '<article class="index-card mine-card">' +
+    return '<article class="index-card mine-card" data-reveal' +
+      ' style="--fx-i:' + (index > 9 ? 9 : index) + '">' +
       '<div class="index-card__head mine-card__top"><p>' + text('mine.index', { id: post.id }) +
       (date ? '<span class="mine-card__date">' + UI.esc(date.slice(0, 10)) + '</span>' : '') + '</p>' +
       '<span class="stamp stamp--' + style + '">' + text('mine.filters.' + status) + '</span></div>' +
@@ -237,11 +268,13 @@
     if (!RM.auth.isLoggedIn()) {
       el.count.textContent = copy('mine.loggedOut');
       el.list.innerHTML = mineEmpty('guest', '#authGate', 'links.login');
+      revealIn(el.list, '.empty');
     } else if (state.loaded) {
       const shown = state.filter === 'all' ? list : list.filter(function (post) { return post.status === state.filter; });
       el.count.textContent = copy('mine.count', { total: list.length, approved: counts.approved });
       el.list.innerHTML = shown.length ? shown.map(mineCard).join('')
         : mineEmpty(list.length ? 'noMatch' : 'empty', '#submitForm', 'links.write');
+      revealIn(el.list, '.mine-card, .empty');
     }
     paintMe(list, counts);
   }
@@ -277,6 +310,7 @@
       el.count.textContent = copy('mine.loadFailed');
       paintTabs({});
       el.list.innerHTML = mineEmpty('error', 'submit.html#mine', 'mine.retry', err && err.message);
+      revealIn(el.list, '.empty');
       paintMe([], { pending: 0, approved: 0 });
     } finally {
       if (seq === mineSeq) el.list.removeAttribute('aria-busy');
@@ -287,6 +321,7 @@
     const reader = RM.auth.user();
     if (!reader) {
       el.me.innerHTML = '<div class="sheet pf-me-guest"><p class="marginalia">' + text('reader.guest') + '</p><a class="btn btn--ghost btn--sm" href="#authGate">' + text('links.login') + '</a></div>';
+      revealIn(el.me, '.sheet');
       return;
     }
     const ids = new Set(list.map(function (post) { return String(post.id); }));
@@ -305,6 +340,7 @@
         stat('rank', best ? copy('reader.rankValue', { rank: best.rank }) : RM.copy('shared.emptyValue'),
           best ? copy('reader.rankDetail', { total: state.ranks.length }) : copy('reader.unranked')) + '</dl>' +
       '<a class="btn btn--ghost btn--sm" href="#mine">' + text('links.mine') + '</a></div>';
+    revealIn(el.me, '.exlibris');
   }
 
   function saveDraft() {

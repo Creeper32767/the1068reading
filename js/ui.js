@@ -468,22 +468,30 @@
       if (target === here) a.setAttribute('aria-current', 'page');
     });
 
-    /* 滚动：顶栏收缩 + 进度条 */
+    /* 滚动：顶栏收缩 + 进度条（进度做一次平滑插值，回弹与快速滚动时不抖） */
     const bar = document.getElementById('scroll-progress');
     const head = document.querySelector('.hud-bar');
-    let ticking = false;
+    const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+    let progress = 0;
+    let shown = 0;
+    let progressRaf = 0;
+    function paintProgress(now) {
+      progressRaf = 0;
+      const f = calm && calm.matches ? 1 : 0.22;
+      shown += (progress - shown) * f;
+      if (Math.abs(progress - shown) < 0.0008) shown = progress;
+      if (bar) bar.style.transform = 'scaleX(' + shown.toFixed(4) + ')';
+      if (shown !== progress) progressRaf = requestAnimationFrame(paintProgress);
+    }
     function onScroll() {
-      if (ticking) return;
-      ticking = true;
-      requestAnimationFrame(function () {
-        const y = window.scrollY || 0;
-        const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-        if (bar) bar.style.transform = 'scaleX(' + Math.min(1, y / max) + ')';
-        if (head) head.classList.toggle('is-scrolled', y > 24);
-        ticking = false;
-      });
+      const y = window.scrollY || 0;
+      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      progress = Math.min(1, Math.max(0, y / max));
+      if (head) head.classList.toggle('is-scrolled', y > 24);
+      if (!progressRaf) progressRaf = requestAnimationFrame(paintProgress);
     }
     window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
     onScroll();
   }
 

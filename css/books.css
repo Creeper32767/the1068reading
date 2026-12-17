@@ -144,3 +144,35 @@ button.book-spine:hover, .book-spine[aria-pressed="true"], .book-spine.is-active
 .toc__title { font: 700 16px/1.5 var(--font-serif); }
 .toc__no, .toc__page { color: var(--ink-3); font-size: 12px; }
 .toc__dots { flex: 1 1 auto; border-bottom: 1px dotted var(--line-2); }
+
+/* ==========================================================================
+ * 读书元素的动效：书脊被碰歪、印章落章、摊开的书纸页轻颤。
+ * 只在允许动效时存在；倾斜与投影只给精确指针，触屏不触发。
+ * ========================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+  .book-spine {
+    transition: transform .24s var(--ease), box-shadow .24s var(--ease),
+      border-color .16s, color .16s, background-color .16s;
+  }
+  .book-spine:focus-visible { box-shadow: 1px 3px 6px rgb(72 52 24 / 0.16); }
+
+  /* 印章：由大落小，带一点回弹；JS 在盖章那一刻加 .is-in */
+  .stamp { transform-origin: 50% 50%; }
+  .stamp.is-in { animation: rm-stamp-land .34s var(--ease) both; }
+
+  /* 摊开的书：左右页各自以书缝为轴，极轻地呼吸 */
+  .obook__page--l, .obook__page--r { backface-visibility: hidden; }
+  .obook__page--l { transform-origin: 100% 50%; animation: page-breathe-l 7.5s ease-in-out infinite; }
+  .obook__page--r { transform-origin: 0 50%; animation: page-breathe-r 7.5s ease-in-out -1.2s infinite; }
+
+  @keyframes rm-stamp-land {
+    0% { opacity: 0; transform: scale(1.6) rotate(-7deg); }
+    62% { opacity: 1; transform: scale(.95) rotate(1.5deg); }
+    100% { opacity: 1; transform: none; }
+  }
+  @keyframes page-breathe-l { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(.45deg); } }
+  @keyframes page-breathe-r { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-.45deg); } }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .book-spine:hover { transform: translateY(-4px) rotate(-1.6deg); box-shadow: 1px 3px 6px rgb(72 52 24 / 0.16); }
+}

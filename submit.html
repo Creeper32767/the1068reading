@@ -23,6 +23,7 @@
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/components.css">
 <link rel="stylesheet" href="css/books.css">
+<link rel="stylesheet" href="css/fx-extra.css">
 <link rel="stylesheet" href="css/page-tour.css">
 <link rel="stylesheet" href="css/page-form.css">
 <link rel="icon" href="assets/brands/logo-light.svg" type="image/svg+xml">
@@ -81,7 +82,7 @@
   <section class="section--tight wrap">
     <div class="form-layout">
       <div class="form-main">
-        <form id="submitForm" class="sheet sheet--ruled sheet--bound form-card" novalidate aria-labelledby="formTitle">
+        <form id="submitForm" class="sheet sheet--ruled sheet--bound form-card" data-reveal novalidate aria-labelledby="formTitle">
           <header class="form-card__head">
             <p class="chap"><span class="chap__no" aria-hidden="true" data-copy="submit.form.mark"></span><span data-copy="submit.form.kicker"></span></p>
             <h2 class="form-card__title" id="formTitle" data-copy="submit.form.title"></h2>
@@ -163,7 +164,7 @@
       </div>
 
       <aside class="form-side" aria-labelledby="submitBriefTitle">
-        <div class="sheet brief-sheet">
+        <div class="sheet brief-sheet" data-reveal style="--fx-i:1">
           <p class="chap"><span class="chap__no" aria-hidden="true" data-copy="submit.brief.mark"></span><span data-copy="submit.brief.kicker"></span></p>
           <h2 class="side-title" id="submitBriefTitle" data-copy="submit.brief.title"></h2>
           <ol class="brief-list">
@@ -185,7 +186,7 @@
       </div>
       <p class="sec-head__desc" data-copy="submit.mine.intro"></p>
     </header>
-    <div class="mine-toolbar">
+    <div class="mine-toolbar" data-reveal>
       <div class="seg" id="mineTabs" role="tablist" data-copy-attr="aria-label:submit.mine.filterLabel"></div>
       <p class="mine-count tiny" id="mineCount" data-copy="submit.mine.loading"></p>
     </div>

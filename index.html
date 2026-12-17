@@ -60,6 +60,16 @@
   <div class="hero-stage" id="heroStage">
   <section class="hero" id="hero" data-hero aria-labelledby="heroTitle">
     <span class="hero__sheet hero__sheet--back" aria-hidden="true"></span>
+    <div class="hero__motes" aria-hidden="true">
+      <span class="hero__mote" style="--mx:9%;--my:31%;--md:0s;--ms:.7"></span>
+      <span class="hero__mote" style="--mx:18%;--my:62%;--md:1.2s;--ms:.55"></span>
+      <span class="hero__mote" style="--mx:31%;--my:22%;--md:2.4s;--ms:.9"></span>
+      <span class="hero__mote" style="--mx:42%;--my:71%;--md:.6s;--ms:.6"></span>
+      <span class="hero__mote" style="--mx:57%;--my:38%;--md:1.8s;--ms:.8"></span>
+      <span class="hero__mote" style="--mx:66%;--my:57%;--md:3.1s;--ms:.5"></span>
+      <span class="hero__mote" style="--mx:78%;--my:29%;--md:2.1s;--ms:.75"></span>
+      <span class="hero__mote" style="--mx:88%;--my:66%;--md:.9s;--ms:.62"></span>
+    </div>
 
     <div class="hero__type">
       <p class="hero__kicker" data-copy="home.hero.kicker"></p>
@@ -74,12 +84,26 @@
     <div class="hero__mid hero__mid--far" aria-hidden="true"></div>
 
     <div class="hero__bigbook" id="heroBook" aria-hidden="true">
+      <span class="bigbook__cast"></span>
       <div class="bigbook__scene">
         <div class="bigbook__body">
+          <span class="bigbook__spine"></span>
+          <span class="bigbook__board"></span>
           <span class="bigbook__foreedge"></span>
-          <span class="bigbook__paper bigbook__paper--rest"></span>
+          <span class="bigbook__paper bigbook__paper--rest">
+            <span class="bigbook__flyleaf">
+              <span class="bigbook__flyleaf-rule"></span>
+            </span>
+          </span>
+          <div class="bigbook__leaves">
+            <span class="bigbook__leaf" style="--i:1"></span>
+            <span class="bigbook__leaf" style="--i:2"></span>
+            <span class="bigbook__leaf" style="--i:3"></span>
+          </div>
+          <span class="bigbook__gutter"></span>
           <div class="bigbook__cover">
             <div class="bigbook__face bigbook__face--front">
+              <span class="bigbook__frame"></span>
               <span class="bigbook__stitch"></span>
               <div class="bigbook__label">
                 <span class="bigbook__cover-text" data-copy="home.hero.cover.bottom"></span>
@@ -87,8 +111,13 @@
               </div>
               <span class="bigbook__seal" data-copy="home.hero.cover.seal"></span>
               <span class="bigbook__edition" data-copy="home.hero.cover.edition"></span>
+              <span class="bigbook__ribbon"></span>
             </div>
-            <span class="bigbook__paper bigbook__face bigbook__face--back"></span>
+            <div class="bigbook__paper bigbook__face bigbook__face--back">
+              <span class="bigbook__flyleaf-lines"></span>
+              <span class="bigbook__inner-seal" data-copy="home.hero.name"></span>
+            </div>
+            <span class="bigbook__shade"></span>
           </div>
         </div>
       </div>
@@ -99,11 +128,26 @@
     <span class="hero__sheet hero__sheet--front" aria-hidden="true"></span>
     <div class="hero__spread" id="heroSpread" aria-hidden="true">
       <div class="hero__page">
-        <p class="hero__page-kicker" data-copy="home.hero.spread.nextTitle"></p>
-        <p class="hero__page-title" data-copy="home.hero.spread.title"></p>
-        <p class="hero__page-byline" data-copy="home.hero.spread.byline"></p>
-        <p class="hero__page-next" data-copy="home.hero.spread.nextHint"></p>
+        <span class="hero__page-gutter" aria-hidden="true"></span>
+        <div class="hero__page-left" aria-hidden="true">
+          <p class="hero__page-quote" data-copy-html="home.hero.motto"></p>
+          <span class="hero__page-rule"></span>
+          <span class="hero__page-no">01</span>
+        </div>
+        <div class="hero__page-right">
+          <p class="hero__page-kicker" data-copy="home.hero.spread.nextTitle"></p>
+          <p class="hero__page-title" data-copy="home.hero.spread.title"></p>
+          <p class="hero__page-byline" data-copy="home.hero.spread.byline"></p>
+          <p class="hero__page-next" data-copy="home.hero.spread.nextHint"></p>
+          <span class="hero__page-no hero__page-no--r" aria-hidden="true">02</span>
+        </div>
       </div>
+    </div>
+    <div class="hero__rail" id="heroRail" aria-hidden="true">
+      <span class="hero__rail-track"><span class="hero__rail-fill"></span></span>
+      <span class="hero__rail-dot"></span>
+      <span class="hero__rail-dot"></span>
+      <span class="hero__rail-dot"></span>
     </div>
     <a class="hero__hint" href="#feed"><span aria-hidden="true" class="hero__hint-line"></span><span data-copy="home.hero.hint"></span></a>
   </section>
@@ -120,14 +164,14 @@
 
   <section class="section home-section" id="prizes" aria-labelledby="prizesTitle">
     <div class="wrap">
-      <header class="sec-head">
+      <header class="sec-head" data-reveal>
         <div>
           <p class="chap"><span class="chap__no" data-copy="home.shelf.seal"></span><span data-copy="home.shelf.kicker"></span></p>
           <h2 class="sec-head__title" id="prizesTitle" data-copy="home.shelf.title"></h2>
         </div>
         <p class="sec-head__desc" data-copy="home.shelf.description"></p>
       </header>
-      <div class="prize-desk">
+      <div class="prize-desk" data-reveal style="--fx-i:1">
         <div class="bookshelf prize-shelf">
           <ol class="bookshelf__row prizes" id="prizeList" data-copy-attr="aria-label:home.shelf.label"></ol>
           <div class="bookshelf__plank" aria-hidden="true"></div>
@@ -139,24 +183,24 @@
 
   <section class="section home-section" id="flow" aria-labelledby="flowTitle">
     <div class="wrap">
-      <header class="sec-head">
+      <header class="sec-head" data-reveal>
         <div>
           <p class="chap"><span class="chap__no" data-copy="home.flow.seal"></span><span data-copy="home.flow.kicker"></span></p>
           <h2 class="sec-head__title" id="flowTitle" data-copy="home.flow.title"></h2>
         </div>
       </header>
       <ol class="flow">
-        <li class="flow__item"><span class="flow__no" aria-hidden="true">01</span><h3 class="flow__title" data-copy="home.flow.steps.signIn.title"></h3><p class="flow__text" data-copy="home.flow.steps.signIn.text"></p></li>
-        <li class="flow__item"><span class="flow__no" aria-hidden="true">02</span><h3 class="flow__title" data-copy="home.flow.steps.write.title"></h3><p class="flow__text" data-copy="home.flow.steps.write.text"></p></li>
-        <li class="flow__item"><span class="flow__no" aria-hidden="true">03</span><h3 class="flow__title" data-copy="home.flow.steps.review.title"></h3><p class="flow__text" data-copy="home.flow.steps.review.text"></p></li>
-        <li class="flow__item"><span class="flow__no" aria-hidden="true">04</span><h3 class="flow__title" data-copy="home.flow.steps.like.title"></h3><p class="flow__text" data-copy="home.flow.steps.like.text"></p></li>
+        <li class="flow__item" data-reveal style="--fx-i:0"><span class="flow__no" aria-hidden="true">01</span><h3 class="flow__title" data-copy="home.flow.steps.signIn.title"></h3><p class="flow__text" data-copy="home.flow.steps.signIn.text"></p></li>
+        <li class="flow__item" data-reveal style="--fx-i:1"><span class="flow__no" aria-hidden="true">02</span><h3 class="flow__title" data-copy="home.flow.steps.write.title"></h3><p class="flow__text" data-copy="home.flow.steps.write.text"></p></li>
+        <li class="flow__item" data-reveal style="--fx-i:2"><span class="flow__no" aria-hidden="true">03</span><h3 class="flow__title" data-copy="home.flow.steps.review.title"></h3><p class="flow__text" data-copy="home.flow.steps.review.text"></p></li>
+        <li class="flow__item" data-reveal style="--fx-i:3"><span class="flow__no" aria-hidden="true">04</span><h3 class="flow__title" data-copy="home.flow.steps.like.title"></h3><p class="flow__text" data-copy="home.flow.steps.like.text"></p></li>
       </ol>
     </div>
   </section>
 
   <section class="section home-section" id="tools" aria-labelledby="toolsTitle">
     <div class="wrap">
-      <header class="sec-head">
+      <header class="sec-head" data-reveal>
         <div>
           <p class="chap"><span class="chap__no" data-copy="home.tools.seal"></span><span data-copy="home.tools.kicker"></span></p>
           <h2 class="sec-head__title" id="toolsTitle" data-copy="home.tools.title"></h2>
@@ -164,7 +208,7 @@
         <p class="sec-head__desc" data-copy="home.tools.description"></p>
       </header>
       <ul class="tool-shelf">
-        <li class="tool-shelf__item">
+        <li class="tool-shelf__item" data-reveal style="--fx-i:0">
           <a class="tool-card" href="quiz.html">
             <span class="tool-card__chapter" data-copy="home.tools.items.quiz.chapter"></span>
             <h3 class="tool-card__name" data-copy="home.tools.items.quiz.name"></h3>
@@ -172,7 +216,7 @@
             <span class="tool-card__cta" data-copy="home.tools.items.quiz.cta"></span>
           </a>
         </li>
-        <li class="tool-shelf__item">
+        <li class="tool-shelf__item" data-reveal style="--fx-i:1">
           <a class="tool-card" href="book.html">
             <span class="tool-card__chapter" data-copy="home.tools.items.book.chapter"></span>
             <h3 class="tool-card__name" data-copy="home.tools.items.book.name"></h3>
@@ -180,7 +224,7 @@
             <span class="tool-card__cta" data-copy="home.tools.items.book.cta"></span>
           </a>
         </li>
-        <li class="tool-shelf__item">
+        <li class="tool-shelf__item" data-reveal style="--fx-i:2">
           <a class="tool-card" href="report.html">
             <span class="tool-card__chapter" data-copy="home.tools.items.report.chapter"></span>
             <h3 class="tool-card__name" data-copy="home.tools.items.report.name"></h3>
@@ -194,7 +238,7 @@
 
   <section class="section home-section" id="cta" aria-labelledby="ctaTitle">
     <div class="wrap">
-      <div class="cta exlibris">
+      <div class="cta exlibris" data-reveal="zoom">
         <p class="exlibris__top" data-copy="home.cta.kicker"></p>
         <h2 class="cta__title display" id="ctaTitle" data-copy="home.cta.title"></h2>
         <p class="cta__text" data-copy="home.cta.text"></p>

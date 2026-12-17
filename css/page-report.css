@@ -51,3 +51,35 @@
 @media (min-width: 760px) {
   .rp-stats, .rp-badges { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 }
+
+/* ==========================================================================
+ * 报告动效：勋章依次落章、进度条生长、分享图揭纸。
+ * 数字的 count-up 在 report.js 里做，最终值始终写回原值。
+ * ========================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+  .rp-badge[data-reveal].is-in {
+    animation: rp-badge-in .42s var(--ease) both;
+    animation-delay: calc(var(--fx-i, 0) * 55ms);
+  }
+  .rp-badge.is-earned[data-reveal].is-in .rp-badge__seal {
+    animation: rm-stamp-land .36s var(--ease) both;
+    animation-delay: calc(var(--fx-i, 0) * 55ms + 90ms);
+  }
+  .rp-badge__track { overflow: hidden; }
+  .rp-badge__fill { transition: width .6s var(--ease); }
+
+  /* 分享图：像揭起一张刚画好的纸 */
+  .rp-shot.is-in { animation: rp-sheet .46s var(--ease) both; transform-origin: 50% 0; }
+
+  .rp-head__acts .btn, .rp-share__acts .btn, .rp-next__acts .btn { transition: transform .12s var(--ease), color .16s, border-color .16s, background-color .16s; }
+  .rp-head__acts .btn:active, .rp-share__acts .btn:active, .rp-next__acts .btn:active { transform: translateY(1px); }
+
+  @keyframes rp-badge-in {
+    from { opacity: 0; transform: translateY(10px) scale(.985); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes rp-sheet {
+    from { opacity: 0; transform: translateY(12px) scaleY(.96); }
+    to { opacity: 1; transform: none; }
+  }
+}

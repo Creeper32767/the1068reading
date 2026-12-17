@@ -260,7 +260,10 @@
     if (!el.state) return;
     el.state.textContent = '';
     el.state.hidden = !node;
-    if (node) el.state.appendChild(node);
+    if (!node) return;
+    node.setAttribute('data-reveal', '');
+    el.state.appendChild(node);
+    if (window.RM && RM.fx && typeof RM.fx.reveal === 'function') RM.fx.reveal(el.state);
   }
 
   function skeleton() {
@@ -344,6 +347,8 @@
   /* 一张词条卡 */
   function hitCard(item, index) {
     const li = make('li', 'bk-hit');
+    li.setAttribute('data-reveal', '');
+    li.style.setProperty('--fx-i', String(index > 5 ? 5 : index));
 
     const top = make('div', 'bk-hit__top');
     top.appendChild(make('span', 'bk-hit__no', String(index + 1 < 10 ? '0' : '') + (index + 1)));
@@ -436,6 +441,7 @@
     if (!list) return;
     items.forEach(function (item, i) { list.appendChild(hitCard(item, i)); });
     paintMeta(items.length);
+    if (window.RM && RM.fx && typeof RM.fx.reveal === 'function') RM.fx.reveal(list);
   }
 
   function paintMode() {
